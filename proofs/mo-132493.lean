@@ -1,31 +1,23 @@
 import OMAStatements.S_mo_132493
-import Mathlib
 
-open OMA.S_mo_132493
+-- Upstream: statements/mo-132493.lean (declaration OMA.S_mo_132493.main)
+-- Credit: @minjie703-lab
 
-private theorem not_iso : ¬ Isometric 1 (-1) := by
-  rintro ⟨e, he⟩
-  have h := congrArg (fun z : GaussianQ => z.re) (he 1 1)
-  simp [lineForm, QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul,
-    QuadraticAlgebra.re_star, QuadraticAlgebra.im_star, QuadraticAlgebra.re_one,
-    QuadraticAlgebra.im_one, QuadraticAlgebra.re_neg] at h
-  nlinarith [sq_nonneg (e 1).re, sq_nonneg (e 1).im]
-
-private theorem iso_symm {c d : ℚˣ} (h : Isometric c d) : Isometric d c := by
-  obtain ⟨e, he⟩ := h
-  refine ⟨e.symm, fun x y => ?_⟩
-  simpa using (he (e.symm x) (e.symm y)).symm
-
-private theorem iso_trans {c d f : ℚˣ} (h : Isometric c d) (h' : Isometric d f) :
-    Isometric c f := by
-  obtain ⟨e, he⟩ := h
-  obtain ⟨e', he'⟩ := h'
-  exact ⟨e.trans e', fun x y => (he' (e x) (e y)).trans (he x y)⟩
-
+open OMA.S_mo_132493 in
 theorem OMA.solution : type_of% @OMA.S_mo_132493.main := by
-  refine ⟨QuadraticAlgebra.finrank_eq_two _ _, Module.finrank_self _, not_iso, ?_⟩
-  rintro P ⟨c, hc, hu⟩
-  classical
-  by_cases h : P 1
-  · exact ⟨-1, fun h' => not_iso (iso_trans (iso_symm (hu 1 h)) (hu (-1) h'))⟩
-  · exact ⟨1, h⟩
+  have hni : ¬ Isometric 1 (-1) := by
+    rintro ⟨e, he⟩
+    have h := congrArg QuadraticAlgebra.re (he 1 1)
+    simp [lineForm] at h
+    have h1 : (1 : GaussianQ).re = 1 := rfl
+    rw [h1] at h
+    nlinarith [sq_nonneg (e 1).re, sq_nonneg (e 1).im]
+  refine ⟨QuadraticAlgebra.finrank_eq_two _ _, Module.finrank_self _, hni, ?_⟩
+  rintro P ⟨c, -, hc⟩
+  by_contra hall
+  simp only [not_exists, not_not] at hall
+  obtain ⟨e1, h1⟩ := hc 1 (hall 1)
+  obtain ⟨e2, h2⟩ := hc (-1) (hall (-1))
+  refine hni ⟨e1.symm.trans e2, fun x y => ?_⟩
+  simp only [LinearEquiv.trans_apply]
+  rw [h2, ← h1, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
